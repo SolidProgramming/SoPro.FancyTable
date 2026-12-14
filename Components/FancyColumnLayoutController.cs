@@ -2,7 +2,9 @@ internal sealed class FancyColumnLayoutController<TItem>
 {
     private readonly List<string> order = [];
     private readonly Dictionary<string, double> widths = new(StringComparer.Ordinal);
+    private readonly HashSet<string> hidden = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<string, FancyColumn<TItem>> columns = new Dictionary<string, FancyColumn<TItem>>();
+    private string? pinnedKey;
     private bool initialized;
 
     public IReadOnlyDictionary<string, double> Widths => widths;
@@ -27,6 +29,11 @@ internal sealed class FancyColumnLayoutController<TItem>
                     if (item.Width is double width && double.IsFinite(width))
                     {
                         widths[item.Key] = ClampWidth(item.Key, width);
+                    }
+
+                    if (item.Hidden)
+                    {
+                        hidden.Add(item.Key);
                     }
                 }
             }
@@ -73,10 +80,24 @@ internal sealed class FancyColumnLayoutController<TItem>
         {
             widths[key] = ClampWidth(key, widths[key]);
         }
+
+        pinnedKey = pinnedColumnKey;
+        // A column stays hidden only while it can be hidden; otherwise no button could show it again.
+        hidden.RemoveWhere(key => !CanHide(key));
     }
 
     public IReadOnlyList<FancyColumn<TItem>> GetOrderedColumns() =>
         order.Where(columns.ContainsKey).Select(key => columns[key]).ToList();
+
+    public IReadOnlyList<FancyColumn<TItem>> GetVisibleColumns() =>
+        GetOrderedColumns().Where(column => !hidden.Contains(column.Key)).ToList();
+
+    public IReadOnlyList<FancyColumn<TItem>> GetHiddenColumns() =>
+        GetOrderedColumns().Where(column => hidden.Contains(column.Key)).ToList();
+
+    public bool Hide(string key) => CanHide(key) && hidden.Add(key);
+
+    public bool Show(string key) => hidden.Remove(key);
 
     public bool IsConstrained(string key) =>
         widths.ContainsKey(key) || (columns.TryGetValue(key, out FancyColumn<TItem>? column) && column.MaxWidth.HasValue);
@@ -135,8 +156,11 @@ internal sealed class FancyColumnLayoutController<TItem>
 
     public IReadOnlyList<FancyColumnLayout> GetLayout() =>
         order.Where(columns.ContainsKey)
-            .Select(key => new FancyColumnLayout(key, widths.TryGetValue(key, out double width) ? width : null))
+            .Select(key => new FancyColumnLayout(key, widths.TryGetValue(key, out double width) ? width : null) { Hidden = hidden.Contains(key) })
             .ToList();
+
+    private bool CanHide(string key) =>
+        columns.TryGetValue(key, out FancyColumn<TItem>? column) && column.Hideable && key != pinnedKey;
 
     private double ClampWidth(string key, double width)
     {
