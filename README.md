@@ -31,7 +31,7 @@ https://www.nuget.org/packages/SoPro.FancyTable
 
 ### Column visibility
 - Hideable columns via `Hideable`
-- Hidden-column restore buttons below the table
+- Hidden-column restore buttons below the table, in column order
 
 ### Column filters
 - Opt-in per column via `Filterable`; a funnel icon in the header opens a popup with an operator and a value
@@ -55,7 +55,7 @@ https://www.nuget.org/packages/SoPro.FancyTable
 - Opt-in resizing and reordering for flat and tree tables
 - Content-based natural widths with optional `Width`, `MinWidth`, and `MaxWidth`
 - Mouse, touch, pen, and keyboard interaction without third-party JavaScript dependencies
-- Persistable order and widths through `InitialColumnLayout` and `ColumnLayoutChanged`
+- Persistable order, widths and hidden columns through `InitialColumnLayout` and `ColumnLayoutChanged`
 - Click-to-expand ellipsis for constrained values rendered by `ValueSelector`
 
 ### Pagination
@@ -145,8 +145,8 @@ To style them with your own CSS, target the classes from a parent with `::deep`,
 | `PaginationSummaryClass` | `string?` | Additional CSS classes for the pagination summary wrapper |
 | `EnableColumnResizing` | `bool` | Enables resize handles; disabled by default |
 | `EnableColumnReordering` | `bool` | Enables reorder handles; disabled by default |
-| `InitialColumnLayout` | `IReadOnlyList<FancyColumnLayout>?` | Initial order and optional widths, applied once per component instance |
-| `ColumnLayoutChanged` | `EventCallback<IReadOnlyList<FancyColumnLayout>>` | Raised with the complete normalized layout after a resize or reorder |
+| `InitialColumnLayout` | `IReadOnlyList<FancyColumnLayout>?` | Initial order, optional widths and hidden columns, applied once per component instance; `Hidden` is ignored for columns that are not `Hideable` and for the pinned first column of `FancyTreeTable` |
+| `ColumnLayoutChanged` | `EventCallback<IReadOnlyList<FancyColumnLayout>>` | Raised with the complete normalized layout after a resize, reorder, hide or show |
 | `InitialColumnFilters` | `IReadOnlyList<FancyColumnFilter>?` | Initial column filters, applied once per component instance; entries for unknown or non-`Filterable` columns are ignored |
 | `ColumnFiltersChanged` | `EventCallback<IReadOnlyList<FancyColumnFilter>>` | Raised with the complete list of active filters after a filter is applied or cleared |
 
@@ -317,6 +317,8 @@ Each column is configured using `FancyColumn<TItem>`:
 Columns without `Width` or `MaxWidth` initially follow the currently rendered content. A `MaxWidth`-constrained `ValueSelector` cell uses an ellipsis when necessary; click it, or focus it and press `Enter`/`Space`, to toggle the full value. Custom `CellTemplate` content retains full control over its own overflow behavior.
 
 The first declared column of `FancyTreeTable` remains visible and fixed at the left while reordering is enabled. Non-reorderable columns act as boundaries that other columns cannot cross. Hidden columns retain their saved position and width.
+
+Each `FancyColumnLayout` entry carries `Key`, the optional `Width` and the `Hidden` property, e.g. `new FancyColumnLayout("city") { Hidden = true }`; constructor and deconstruction keep their 1.7 shape. Passing the reported layout back as `InitialColumnLayout` restores hidden columns as well, so hosts that already persist the layout keep hidden columns from 1.8.0 on without changes. Layouts stored before 1.8.0 have no `Hidden` value and show every column. A column stays hidden only while it is `Hideable` and, in `FancyTreeTable`, not the pinned first column.
 
 ### Column filters
 
