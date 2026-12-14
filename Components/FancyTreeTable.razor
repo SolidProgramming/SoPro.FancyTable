@@ -129,7 +129,7 @@
                                 <button type="button"
                                         class="btn btn-link p-0 border-0"
                                         aria-label="@FormatColumnLabel(ResolvedTexts.HideColumnFormat, column.Title)"
-                                        @onclick="() => HideColumn(column.Key)">
+                                        @onclick="() => HideColumnAsync(column.Key)">
                                     <i class="bi bi-eye-slash" aria-hidden="true"></i>
                                 </button>
                             }
@@ -168,24 +168,20 @@
     </table>
 </div>
 
-@if (HiddenColumns.Count > 0)
+@if (columnLayout.GetHiddenColumns() is { Count: > 0 } hiddenColumns)
 {
     <div class="mt-2 ps-2 py-1">
         <small class="text-muted me-2">@ResolvedHiddenColumnsLabel</small>
-        @foreach (string key in HiddenColumns)
+        @foreach (FancyColumn<TItem> column in hiddenColumns)
         {
-            FancyColumn<TItem>? column = Columns.FirstOrDefault(c => c.Key == key);
-            if (column is not null)
-            {
-                <button type="button" class="btn btn-sm btn-outline-secondary me-1" @onclick="() => ShowColumn(key)">
-                    <i class="bi bi-eye me-1" aria-hidden="true"></i>@column.Title
-                    @if (columnFilters.Get(key) is not null)
-                    {
-                        <i class="bi bi-funnel-fill ms-1" aria-hidden="true"></i>
-                        <span class="visually-hidden">(@ResolvedTexts.FilteredColumnLabel)</span>
-                    }
-                </button>
-            }
+            <button type="button" class="btn btn-sm btn-outline-secondary me-1" @onclick="() => ShowColumnAsync(column.Key)">
+                <i class="bi bi-eye me-1" aria-hidden="true"></i>@column.Title
+                @if (columnFilters.Get(column.Key) is not null)
+                {
+                    <i class="bi bi-funnel-fill ms-1" aria-hidden="true"></i>
+                    <span class="visually-hidden">(@ResolvedTexts.FilteredColumnLabel)</span>
+                }
+            </button>
         }
     </div>
 }
@@ -390,7 +386,6 @@
     [Parameter]
     public EventCallback<IReadOnlyList<FancyColumnFilter>> ColumnFiltersChanged { get; set; }
 
-    private readonly HashSet<string> HiddenColumns = new(StringComparer.Ordinal);
     private readonly FancyColumnLayoutController<TItem> columnLayout = new();
     private readonly FancyColumnFilterState<TItem> columnFilters = new();
     private readonly Dictionary<TItem, bool> ExpandedStates = new();
@@ -429,8 +424,7 @@
 
     private string? PinnedTreeColumnKey => EnableColumnReordering ? Columns.FirstOrDefault()?.Key : null;
 
-    private IEnumerable<FancyColumn<TItem>> VisibleColumns =>
-        columnLayout.GetOrderedColumns().Where(c => !HiddenColumns.Contains(c.Key));
+    private IEnumerable<FancyColumn<TItem>> VisibleColumns => columnLayout.GetVisibleColumns();
 
     private IReadOnlyList<FancyColumn<TItem>> VisibleColumnsList => VisibleColumns.ToList();
     private bool IsPaginationActive => PaginationEnabled && PaginationPageSize > 0;
@@ -591,11 +585,6 @@
     protected override void OnParametersSet()
     {
         columnLayout.Synchronize(Columns, InitialColumnLayout, PinnedTreeColumnKey);
-        if (PinnedTreeColumnKey is string pinnedKey)
-        {
-            HiddenColumns.Remove(pinnedKey);
-        }
-
         columnFilters.Synchronize(Columns, InitialColumnFilters);
         SyncPaginationStateFromParameters();
         RebuildTree();
@@ -845,9 +834,21 @@
         await LoadServerPageAsync();
     }
 
-    private void HideColumn(string key) => HiddenColumns.Add(key);
+    private async Task HideColumnAsync(string key)
+    {
+        if (columnLayout.Hide(key))
+        {
+            await ColumnLayoutChanged.InvokeAsync(columnLayout.GetLayout());
+        }
+    }
 
-    private void ShowColumn(string key) => HiddenColumns.Remove(key);
+    private async Task ShowColumnAsync(string key)
+    {
+        if (columnLayout.Show(key))
+        {
+            await ColumnLayoutChanged.InvokeAsync(columnLayout.GetLayout());
+        }
+    }
 
     private bool IsPinnedTreeColumn(string key) => PinnedTreeColumnKey == key;
 
