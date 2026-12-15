@@ -5,7 +5,7 @@
 
 # SoPro.FancyTable
 
-https://www.nuget.org/packages/SoPro.FancyTable
+## https://www.nuget.org/packages/SoPro.FancyTable
 
 ![Playground.png](Playground.png)
 
