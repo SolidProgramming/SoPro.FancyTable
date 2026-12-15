@@ -314,7 +314,7 @@ Each column is configured using `FancyColumn<TItem>`:
 }
 ```
 
-Columns without `Width` or `MaxWidth` initially follow the currently rendered content. A `MaxWidth`-constrained `ValueSelector` cell uses an ellipsis when necessary; click it, or focus it and press `Enter`/`Space`, to toggle the full value. Custom `CellTemplate` content retains full control over its own overflow behavior.
+Columns without `Width` or `MaxWidth` initially follow the currently rendered content. Once every visible column has a width, e.g. after a resize or from a restored layout, the table switches to a fixed layout with the sum of those widths, so restored widths show exactly as they were saved (from 1.8.1 on; before, they were only applied after the next resize). A `MaxWidth`-constrained `ValueSelector` cell uses an ellipsis when necessary; click it, or focus it and press `Enter`/`Space`, to toggle the full value. Custom `CellTemplate` content retains full control over its own overflow behavior.
 
 The first declared column of `FancyTreeTable` remains visible and fixed at the left while reordering is enabled. Non-reorderable columns act as boundaries that other columns cannot cross. Hidden columns retain their saved position and width.
 
