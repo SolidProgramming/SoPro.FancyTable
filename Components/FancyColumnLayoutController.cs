@@ -112,6 +112,20 @@ internal sealed class FancyColumnLayoutController<TItem>
         return columns.TryGetValue(key, out FancyColumn<TItem>? column) ? column.GetWidthBoundsStyle() : null;
     }
 
+    // Same styles the resize script sets: without them the browser treats the column widths as hints and spreads the
+    // table across its container, so restored widths would not show.
+    public string? GetTableStyle()
+    {
+        IReadOnlyList<FancyColumn<TItem>> visibleColumns = GetVisibleColumns();
+        if (visibleColumns.Count == 0 || !visibleColumns.All(column => widths.ContainsKey(column.Key)))
+        {
+            return null;
+        }
+
+        double total = visibleColumns.Sum(column => widths[column.Key]);
+        return FormattableString.Invariant($"table-layout:fixed;width:{total:0.##}px;");
+    }
+
     public void ApplyMeasuredWidths(IEnumerable<FancyColumnLayout> measurements)
     {
         foreach (FancyColumnLayout measurement in measurements)

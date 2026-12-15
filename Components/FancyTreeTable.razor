@@ -71,7 +71,7 @@
 }
 
 <div class="@GetContainerClass()">
-    <table class="@GetTableClass()" @ref="tableElement" aria-busy="@GetAriaBusy()">
+    <table class="@GetTableClass()" style="@columnLayout.GetTableStyle()" @ref="tableElement" aria-busy="@GetAriaBusy()">
         <colgroup>
             @foreach (FancyColumn<TItem> column in VisibleColumns)
             {
