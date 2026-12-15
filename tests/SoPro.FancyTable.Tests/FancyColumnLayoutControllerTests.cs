@@ -173,4 +173,28 @@ public sealed class FancyColumnLayoutControllerTests
         Assert.NotNull(type.GetConstructor([typeof(string), typeof(double?)]));
         Assert.Equal(2, type.GetMethod("Deconstruct")!.GetParameters().Length);
     }
+
+    [Fact]
+    public void GetTableStyle_WithoutWidths_ReturnsNullSoTableFillsContainer()
+    {
+        Assert.Null(Synchronized().GetTableStyle());
+    }
+
+    [Fact]
+    public void GetTableStyle_WithWidthsOfAllVisibleColumns_FixesLayoutToTheirSum()
+    {
+        FancyColumnLayoutController<Person> layout = Synchronized(
+            [new FancyColumnLayout("name", 100), new FancyColumnLayout("city", 50.5), new FancyColumnLayout("zip", 80) { Hidden = true }]);
+
+        Assert.Equal("table-layout:fixed;width:150.5px;", layout.GetTableStyle());
+    }
+
+    [Fact]
+    public void GetTableStyle_WithAVisibleColumnWithoutWidth_ReturnsNull()
+    {
+        FancyColumnLayoutController<Person> layout = Synchronized(
+            [new FancyColumnLayout("name", 100), new FancyColumnLayout("city"), new FancyColumnLayout("zip", 80)]);
+
+        Assert.Null(layout.GetTableStyle());
+    }
 }
